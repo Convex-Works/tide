@@ -63,10 +63,22 @@
   let audioRequest = 0;
   let disposed = false;
 
+  // Before permission, browsers report every device of a kind with an empty
+  // deviceId; keep the first, since the picker keys on the id.
+  function uniqueDevices(devices: MediaDeviceInfo[]): MediaDeviceInfo[] {
+    const seen = new Set<string>();
+    return devices.filter((device) => {
+      const key = device.deviceId || `${device.kind}:`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  }
+
   async function refreshDevices(requestPermissions = false): Promise<void> {
     const devices = await Room.getLocalDevices(undefined, requestPermissions);
-    cameras = devices.filter((device) => device.kind === 'videoinput');
-    microphones = devices.filter((device) => device.kind === 'audioinput');
+    cameras = uniqueDevices(devices.filter((device) => device.kind === 'videoinput'));
+    microphones = uniqueDevices(devices.filter((device) => device.kind === 'audioinput'));
 
     if (!cameras.some((device) => device.deviceId === videoDeviceId)) {
       videoDeviceId = pickDevice(cameras, prefs.camera);
