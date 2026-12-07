@@ -10,6 +10,7 @@
   } from 'livekit-client';
   import type { PreJoinOptions } from './room.svelte';
   import { clampAspect, observeAspect } from './aspect';
+  import { uniqueDevices } from './devices';
   import { attachMediaTrack } from './mediaElement';
   import Button from '#lib/ui/Button.svelte';
   import { pickDevice, readPrejoinPrefs, rememberDevice, writePrejoinPrefs } from './prejoinPrefs';
@@ -62,18 +63,6 @@
   let cameraRequest = 0;
   let audioRequest = 0;
   let disposed = false;
-
-  // Before permission, browsers report every device of a kind with an empty
-  // deviceId; keep the first, since the picker keys on the id.
-  function uniqueDevices(devices: MediaDeviceInfo[]): MediaDeviceInfo[] {
-    const seen = new Set<string>();
-    return devices.filter((device) => {
-      const key = device.deviceId || `${device.kind}:`;
-      if (seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    });
-  }
 
   async function refreshDevices(requestPermissions = false): Promise<void> {
     const devices = await Room.getLocalDevices(undefined, requestPermissions);

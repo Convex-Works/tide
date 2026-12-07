@@ -20,6 +20,7 @@ import {
 } from '#lib/sounds.js';
 import { ChatTopic, type ChatPayload } from '#lib/api/types.gen.js';
 import { setConnectionChrome } from './connection.svelte';
+import { uniqueDevices } from './devices';
 import { projectParticipants, type MediaSubscriptionFailure, type ParticipantView } from './media';
 import {
   DeviceSwitchError,
@@ -802,9 +803,9 @@ export class RoomState {
   async refreshDevices(): Promise<void> {
     const available = await Room.getLocalDevices(undefined, false);
     this.devices = {
-      audioinput: available.filter((device) => device.kind === 'audioinput'),
-      videoinput: available.filter((device) => device.kind === 'videoinput'),
-      audiooutput: available.filter((device) => device.kind === 'audiooutput')
+      audioinput: uniqueDevices(available.filter((device) => device.kind === 'audioinput')),
+      videoinput: uniqueDevices(available.filter((device) => device.kind === 'videoinput')),
+      audiooutput: uniqueDevices(available.filter((device) => device.kind === 'audiooutput'))
     };
     this.activeDeviceIds = {
       audioinput: this.room.getActiveDevice('audioinput') ?? '',
