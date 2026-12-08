@@ -151,6 +151,25 @@ test('choices are saved on Join only', async ({ page }) => {
   await expect(camera(page)).toHaveValue('cam-front');
 });
 
+test('a camera listed twice under one id shows once, before and after joining', async ({
+  page
+}) => {
+  await setup(page, [
+    { kind: 'videoinput', deviceId: 'cam-dup', label: 'Integrated Camera: Integrated C' },
+    { kind: 'videoinput', deviceId: 'cam-dup', label: 'Integrated Camera: Integrated I' },
+    micA
+  ]);
+  await openPrejoin(page);
+  await expect(camera(page).getByRole('option')).toHaveCount(1);
+
+  await page.getByRole('textbox', { name: 'Name' }).fill('Grace Guest');
+  await join(page);
+  await page.getByRole('button', { name: 'Choose camera' }).click();
+  await expect(
+    page.getByRole('menu', { name: 'Choose camera' }).getByRole('menuitemradio')
+  ).toHaveCount(1);
+});
+
 test('a remembered device that is unplugged falls back to the default without an error', async ({
   page
 }) => {

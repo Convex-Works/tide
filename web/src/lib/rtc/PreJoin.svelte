@@ -10,6 +10,7 @@
   } from 'livekit-client';
   import type { PreJoinOptions } from './room.svelte';
   import { clampAspect, observeAspect } from './aspect';
+  import { uniqueDevices } from './devices';
   import { attachMediaTrack } from './mediaElement';
   import Button from '#lib/ui/Button.svelte';
   import { pickDevice, readPrejoinPrefs, rememberDevice, writePrejoinPrefs } from './prejoinPrefs';
@@ -65,8 +66,8 @@
 
   async function refreshDevices(requestPermissions = false): Promise<void> {
     const devices = await Room.getLocalDevices(undefined, requestPermissions);
-    cameras = devices.filter((device) => device.kind === 'videoinput');
-    microphones = devices.filter((device) => device.kind === 'audioinput');
+    cameras = uniqueDevices(devices.filter((device) => device.kind === 'videoinput'));
+    microphones = uniqueDevices(devices.filter((device) => device.kind === 'audioinput'));
 
     if (!cameras.some((device) => device.deviceId === videoDeviceId)) {
       videoDeviceId = pickDevice(cameras, prefs.camera);
