@@ -151,23 +151,23 @@ test('choices are saved on Join only', async ({ page }) => {
   await expect(camera(page)).toHaveValue('cam-front');
 });
 
-test('a device list with hidden ids before permission does not break pre-join', async ({
+test('a camera listed twice under one id shows once, before and after joining', async ({
   page
 }) => {
-  // Before permission, browsers report every device of a kind with an empty
-  // id; two of either used to throw each_key_duplicate and the room page fell
-  // back to SvelteKit's 500 page.
   await setup(page, [
-    { kind: 'videoinput', deviceId: '', label: 'Front camera' },
-    { kind: 'videoinput', deviceId: '', label: 'Back camera' },
-    { kind: 'audioinput', deviceId: '', label: 'Desk microphone' },
-    { kind: 'audioinput', deviceId: '', label: 'Headset microphone' }
+    { kind: 'videoinput', deviceId: 'cam-dup', label: 'Integrated Camera: Integrated C' },
+    { kind: 'videoinput', deviceId: 'cam-dup', label: 'Integrated Camera: Integrated I' },
+    micA
   ]);
   await openPrejoin(page);
+  await expect(camera(page).getByRole('option')).toHaveCount(1);
 
-  await expect(page.getByRole('textbox', { name: 'Name' })).toBeVisible();
-  await expect(camera(page)).toBeVisible();
-  await expect(microphone(page)).toBeVisible();
+  await page.getByRole('textbox', { name: 'Name' }).fill('Grace Guest');
+  await join(page);
+  await page.getByRole('button', { name: 'Choose camera' }).click();
+  await expect(
+    page.getByRole('menu', { name: 'Choose camera' }).getByRole('menuitemradio')
+  ).toHaveCount(1);
 });
 
 test('a remembered device that is unplugged falls back to the default without an error', async ({

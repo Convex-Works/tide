@@ -1,13 +1,6 @@
-// One physical device can arrive more than once with the same id: Firefox on
-// Linux lists the capture and metadata node of a camera under one deviceId,
-// and before permission every device of a kind can carry an empty one. The
-// UI keys device lists by id, so keep the first of each id and drop the rest.
-export function uniqueDevices(devices: MediaDeviceInfo[]): MediaDeviceInfo[] {
-  const seen = new Set<string>();
-  return devices.filter((device) => {
-    const key = device.deviceId || `${device.kind}:`;
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
-}
+// Firefox on Linux can list one camera id twice. Device lists are keyed by id,
+// and either entry opens the same camera, so the first one stands for both.
+export const uniqueDevices = (devices: MediaDeviceInfo[]) =>
+  devices.filter(
+    (device, index) => devices.findIndex((other) => other.deviceId === device.deviceId) === index
+  );
