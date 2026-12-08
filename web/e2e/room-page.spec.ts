@@ -8,7 +8,7 @@ test('the room link names its rules only once the link breaks them', async ({ pa
   await mockApi(page);
   await page.goto('/rooms/standup');
 
-  const link = page.getByRole('textbox', { name: /Custom room link/ });
+  const link = page.getByRole('textbox', { name: 'Room link' });
   const status = page.locator('#room-slug-status');
   await expect(status).toHaveText('Meeting URL: /m/standup');
 
