@@ -10,6 +10,10 @@ updates:
     schedule:
       interval: weekly
     groups:
+      # A dependency joins the first group it matches. LiveKit gets its own
+      # pull request, so a breaking bump there doesn't hold back the rest.
+      livekit:
+        patterns: ["github.com/livekit/*"]
       go:
         update-types: [minor, patch]
 
@@ -18,6 +22,8 @@ updates:
     schedule:
       interval: weekly
     groups:
+      livekit:
+        patterns: [livekit-client, "@livekit/*"]
       npm:
         update-types: [minor, patch]
     ignore:
