@@ -116,8 +116,10 @@ The per-client buckets count an IPv6 client by its /56, and read
 
 - Room lookups have a bucket of their own, keyed per client address for guests and
   per `sub` for signed-in hosts. A NAT shared with guests then can't refuse a
-  host, and an account from a broad issuer can't test slugs unlimited. Slug
-  entropy rests on these limits.
+  host, and an account from a broad issuer can't test slugs unlimited. A meeting
+  page's link preview looks its room up too, in a bucket of the same size per
+  address; when it runs out the preview goes generic, so the page loads anyway.
+  Slug entropy rests on these limits.
 - `POST /moil/v1/pair` is the one moil endpoint without credentials that creates
   state. It must be JSON, so a web page can't post one without a CORS preflight,
   and anything else is refused before it counts.

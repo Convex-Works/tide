@@ -79,7 +79,8 @@ func newSecurityTestHandler(t *testing.T, cfg config.Config, shell string) http.
 	cfg.LiveKitAPIKey = "devkey"
 	cfg.LiveKitAPISecret = "test-livekit-secret-with-enough-bytes"
 	web := fstest.MapFS{"index.html": {Data: []byte(shell)}}
-	handler, background, err := New(cfg, web, nil, transcribeBundle(t), nil)
+	db, _ := openStore(t)
+	handler, background, err := New(cfg, web, db, transcribeBundle(t), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
