@@ -6,6 +6,7 @@
   import {
     ArrowClockwise,
     ArrowLeft,
+    CaretRight,
     Check,
     Copy,
     DownloadSimple,
@@ -102,6 +103,8 @@
   let destroyed = false;
 
   const slug = $derived(page.params.slug ?? '');
+  // The server's meetingDescription; a test in internal/httpapi checks they match.
+  const linkPreviewDescription = 'Video meeting on tide. Join from your browser.';
   // The transcript column only earns its width once a recording has one:
   // hosts without a machine never see transcripts (docs/internals/transcripts.md).
   // Every transcript control hangs off `recording.transcript`, which a
@@ -685,18 +688,16 @@
           </Switch.Root>
         </div>
 
-        <form
-          class="flex items-end justify-between gap-4 border-t border-border p-3"
-          onsubmit={changeSlug}
-        >
-          <label class="min-w-0 flex-1" for="room-slug">
-            <span class="block text-[13px] text-ink">Custom room link</span>
-            <span class="mt-0.5 block text-[12px] text-ink-2">Changing it breaks the old link.</span
-            >
+        <form class="border-t border-border p-3" onsubmit={changeSlug}>
+          <div class="text-[13px] text-ink">Room link and preview</div>
+          <div id="room-slug-hint" class="mt-0.5 text-[12px] text-ink-2">
+            Changing the link breaks the old one.
+          </div>
+          <div class="mt-2 flex items-center justify-between gap-4">
             <input
               id="room-slug"
               name="room-slug"
-              class="mono mt-2 h-7 w-full max-w-sm rounded-control border border-border bg-paper px-2 text-[12px] text-ink outline-none focus:border-accent aria-[invalid=true]:border-rec"
+              class="mono h-7 w-full min-w-0 max-w-sm rounded-control border border-border bg-paper px-2 text-[12px] text-ink outline-none focus:border-accent aria-[invalid=true]:border-rec"
               value={slugDraft}
               minlength="3"
               maxlength="64"
@@ -705,7 +706,8 @@
               autocapitalize="none"
               spellcheck="false"
               disabled={busy || room.active || room.recording}
-              aria-describedby="room-slug-status"
+              aria-label="Room link"
+              aria-describedby="room-slug-hint room-slug-status"
               aria-invalid={slugInvalid}
               oninput={(event) => {
                 slugDraft = event.currentTarget.value.toLowerCase();
@@ -720,37 +722,55 @@
               }}
               required
             />
-            <span
-              id="room-slug-status"
-              class="mt-1 block text-[11px] {slugInvalid && !room.active && !room.recording
-                ? 'text-rec'
-                : 'text-ink-2'}"
+            <button
+              type="submit"
+              disabled={busy ||
+                room.active ||
+                room.recording ||
+                slugDraft.trim().toLowerCase() === room.slug}
+              class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-control border border-border bg-paper px-2.5 text-[12px] text-ink transition-colors hover:bg-surface-2 disabled:opacity-60"
             >
-              {#if room.active || room.recording}
-                {recordingOn
-                  ? 'The link can be changed after the meeting and recording stop.'
-                  : 'The link can be changed after the meeting ends.'}
-              {:else if slugInvalid}
-                Use 3–64 lowercase letters, numbers, and single hyphens.
+              {#if slugSaved}
+                <Check size={16} weight="regular" aria-hidden="true" /> Saved
               {:else}
-                Meeting URL: /m/{slugDraft || room.slug}
+                Save link
               {/if}
-            </span>
-          </label>
-          <button
-            type="submit"
-            disabled={busy ||
-              room.active ||
-              room.recording ||
-              slugDraft.trim().toLowerCase() === room.slug}
-            class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-control border border-border bg-paper px-2.5 text-[12px] text-ink transition-colors hover:bg-surface-2 disabled:opacity-60"
+            </button>
+          </div>
+          <span
+            id="room-slug-status"
+            class="mt-1 block text-[11px] {slugInvalid && !room.active && !room.recording
+              ? 'text-rec'
+              : 'text-ink-2'}"
           >
-            {#if slugSaved}
-              <Check size={16} weight="regular" aria-hidden="true" /> Saved
+            {#if room.active || room.recording}
+              {recordingOn
+                ? 'The link can be changed after the meeting and recording stop.'
+                : 'The link can be changed after the meeting ends.'}
+            {:else if slugInvalid}
+              Use 3–64 lowercase letters, numbers, and single hyphens.
             {:else}
-              Save link
+              Meeting URL: /m/{slugDraft || room.slug}
             {/if}
-          </button>
+          </span>
+          <details class="group mt-3">
+            <summary
+              class="flex w-fit cursor-pointer list-none items-center gap-1 text-[12px] text-ink-2 hover:text-ink [&::-webkit-details-marker]:hidden"
+            >
+              <CaretRight size={12} weight="bold" class="group-open:rotate-90" aria-hidden="true" />
+              Link preview
+            </summary>
+            <div
+              class="mt-2 flex max-w-sm items-center gap-3 rounded-card border border-border bg-paper p-2"
+            >
+              <img src="/og.png" alt="" class="size-14 shrink-0 rounded-control object-cover" />
+              <div class="min-w-0">
+                <div class="truncate text-[13px] font-[550] text-ink">{room.name}</div>
+                <div class="text-[12px] text-ink-2">{linkPreviewDescription}</div>
+                <div class="truncate text-[11px] text-ink-2">{window.location.host}</div>
+              </div>
+            </div>
+          </details>
         </form>
 
         <div class="flex items-center justify-between gap-4 border-t border-border p-3">

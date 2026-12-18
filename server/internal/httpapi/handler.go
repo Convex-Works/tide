@@ -301,6 +301,10 @@ func New(cfg config.Config, web fs.FS, roomStore *store.Store, transcribe *moil.
 	if cfg.DevMode {
 		registerMethodFallback(mux, api.DevTokenPath, http.MethodGet)
 	}
+	// A meeting page looks its room up for the link preview, in a bucket of
+	// the room lookup's size but its own: sharing that one would spend two
+	// tokens per guest, and running out here only makes a preview generic.
+	mux.Handle("GET /m/{slug}", handler.meetingPage(roomStore, newRateLimiter(joinRate, time.Minute), ips))
 	mux.HandleFunc("/", handler.spa)
 	background := &Background{transcripts: transcriptsOn, lobby: handler.lobby}
 	if cfg.Recording {
@@ -452,6 +456,46 @@ func (h *Handler) spa(w http.ResponseWriter, r *http.Request) {
 // served from. Open Graph wants an absolute URL, so tide rewrites this exact
 // tag once at startup; a test keeps it in step with app.html.
 const ogImageTag = `<meta property="og:image" content="/og.png" />`
+
+// The shell's title and description as web/src/app.html writes them. A
+// meeting link's shell puts its room's in their place; a test keeps them in
+// step with app.html.
+const (
+	shellTitle         = `<title>tide</title>`
+	shellOGTitle       = `<meta property="og:title" content="tide" />`
+	shellDescription   = `<meta name="description" content="Simple, self-hosted video meetings." />`
+	shellOGDescription = `<meta property="og:description" content="Simple, self-hosted video meetings." />`
+)
+
+// meetingDescription is a meeting link's preview text. The room page's preview
+// of the link repeats it.
+const meetingDescription = "Video meeting on tide. Join from your browser."
+
+// meetingPage serves the SPA shell for a meeting link, with the room's name in
+// its link preview. A room that doesn't exist, or a client over its limit,
+// gets the generic shell: a preview saying the room is missing would turn
+// false once someone creates it.
+func (h *Handler) meetingPage(roomStore *store.Store, limiter *rateLimiter, ips *clientIPResolver) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if h.index == nil || !limiter.allow(ips.key(r)) {
+			h.spa(w, r)
+			return
+		}
+		room, err := roomStore.RoomBySlug(r.Context(), r.PathValue("slug"))
+		if err != nil {
+			h.spa(w, r)
+			return
+		}
+		name := html.EscapeString(room.Name)
+		shell := strings.NewReplacer(
+			shellTitle, "<title>"+name+" · tide</title>",
+			shellOGTitle, `<meta property="og:title" content="`+name+`" />`,
+			shellDescription, `<meta name="description" content="`+meetingDescription+`" />`,
+			shellOGDescription, `<meta property="og:description" content="`+meetingDescription+`" />`,
+		).Replace(string(h.index))
+		http.ServeContent(w, r, "index.html", time.Time{}, strings.NewReader(shell))
+	}
+}
 
 // shellWithBaseURL reads the SPA shell and points its og:image at baseURL.
 // It returns nil, nil without an embedded SPA, and the shell unchanged if
