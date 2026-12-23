@@ -39,7 +39,7 @@
     "svelte-check": "^4.7.8",
     "tailwindcss": "^4.3.3",
     "typescript": "^6.0.0",
-    "vite": "^8.4.4"
+    "vite": "^8.4.5"
   },
   "imports": {
     "#lib": "./src/lib/index.js",
